@@ -6,10 +6,12 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const CONF = await fetch('config.json?' + Date.now()).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
 const BASE = (CONF.api || '').replace(/\/$/, '');
 let KEY = localStorage.getItem('adlensKey') || '';
+let USER = localStorage.getItem('adlensUser');
+if (!USER) localStorage.setItem('adlensUser', (USER = crypto.randomUUID().replace(/-/g, '')));
 const api = async (url, opts = {}) => {
   let r;
   try {
-    r = await fetch(BASE + url, { ...opts, headers: { ...(opts.headers || {}), 'x-adlens-key': KEY } });
+    r = await fetch(BASE + url, { ...opts, headers: { ...(opts.headers || {}), 'x-adlens-key': KEY, 'x-adlens-user': USER } });
   } catch {
     showGate('offline');
     throw new Error('Сервер AdLens не отвечает');
@@ -90,7 +92,7 @@ async function loadComps() {
         const live = c.job && (c.job.status === 'running' || c.job.status === 'queued');
         return `<div class="comp ${c.key === state.comp ? 'on' : ''}" data-key="${esc(c.key)}">
           <div class="av">${avatar(c)}</div>
-          <div class="nm">${esc(c.name || c.domain || c.input)}${live ? `<button class="stop" data-stop="${c.job.id}" title="Остановить">■</button>` : ''}</div>
+          <div class="nm">${esc(c.name || c.domain || c.input)}${live ? `<button class="stop" data-stop="${c.job.id}" title="Остановить">■</button>` : ''}<button class="del" data-del="${esc(c.key)}" title="Удалить конкурента">✕</button></div>
           <div class="st ${s.cls}">${esc(s.text)}</div>
           ${s.bar ? `<div class="bar ${s.bar === 'indet' ? 'indet' : ''}"><i style="width:${s.bar === 'indet' ? 35 : s.bar}%"></i></div>` : ''}
         </div>`;
@@ -118,7 +120,7 @@ function renderHero() {
       <span>${geoLabel(c.country || 'ALL')}</span>
       ${c.job?.finished_at ? `<span>обновлено ${fmtDate(c.job.finished_at)}</span>` : ''}
     </div>
-    <div class="acts">${isRunning ? `<button class="ghost danger" data-stop="${c.job.id}">■ Остановить</button>` : '<button class="ghost" id="rerun">Обновить</button>'}</div>
+    <div class="acts">${isRunning ? `<button class="ghost danger" data-stop="${c.job.id}">■ Остановить</button>` : '<button class="ghost" id="rerun">Обновить</button>'}<button class="ghost danger" data-del="${esc(c.key)}">Удалить</button></div>
     ${isRunning ? `<div class="progress-line"><span class="dot"></span>${esc(s.text)}</div>` : ''}
     <div class="kpis">
       <div class="kpi"><b>${num(c.ads)}</b><span>креативов</span></div>
@@ -137,6 +139,14 @@ async function addCompetitor(input, country, active = false) {
   selectComp(key);
   await loadComps();
   poll();
+}
+
+async function removeComp(key) {
+  const c = state.comps.find((x) => x.key === key);
+  if (!confirm(`Удалить «${c?.name || c?.domain || c?.input || key}» из списка? Сбор по нему остановится.`)) return;
+  await post('/api/competitor/remove', { key });
+  if (state.comp === key) selectComp(null);
+  await loadComps();
 }
 
 // No competitor selected = the start screen (link + countries + button), nothing else.
@@ -476,6 +486,8 @@ document.addEventListener('click', (e) => {
     stop.textContent = stop.classList.contains('stop') ? '…' : 'Останавливаем…';
     return post('/api/cancel', { job: Number(stop.dataset.stop) }).then(() => poll());
   }
+  const del = e.target.closest('[data-del]');
+  if (del) return removeComp(del.dataset.del);
   const comp = e.target.closest('.comp');
   if (comp) return selectComp(comp.dataset.key);
   if (e.target.closest('#newComp')) return selectComp(null);
@@ -515,4 +527,4 @@ $('#add').onsubmit = async (e) => {
 };
 
 showView();
-loadComps().then((r) => { if (state.comp) { refreshTab(); loadFunnels(); } if (r) poll(); });
+loadComps().then((r) => { if (state.comp && !state.comps.some((c) => c.key === state.comp)) selectComp(null); if (state.comp) { refreshTab(); loadFunnels(); } if (r) poll(); });
