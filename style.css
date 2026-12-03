@@ -276,3 +276,9 @@ button.primary.big { padding: 14px 18px; font-size: 15px; margin-top: 10px; }
 /* ---------- password / offline gate ---------- */
 .gate { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: grid; place-items: center; padding: 20px; }
 .gate code { background: var(--soft); padding: 1px 6px; border-radius: 5px; }
+
+/* delete competitor */
+.comp .del { margin-left: auto; flex: none; width: 22px; height: 22px; border-radius: 6px; border: 1px solid transparent; background: none; color: var(--mute); font-size: 11px; cursor: pointer; display: grid; place-items: center; opacity: 0; }
+.comp .stop + .del { margin-left: 0; }
+.comp:hover .del, .comp.on .del { opacity: 1; }
+.comp .del:hover { color: #c0392b; border-color: #c0392b; background: #fdecea; }
