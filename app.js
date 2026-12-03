@@ -124,7 +124,7 @@ function renderHero() {
     ${isRunning ? `<div class="progress-line"><span class="dot"></span>${esc(s.text)}</div>` : ''}
     <div class="kpis">
       <div class="kpi"><b>${num(c.ads)}</b><span>креативов</span></div>
-      <div class="kpi"><b>${num(c.active)}</b><span>активны сейчас</span></div>
+      <div class="kpi"><b>${num(c.meta_active != null ? c.meta_active + (c.g_active || 0) : c.active)}</b><span>активны сейчас${c.meta_active != null ? ` · Meta ${num(c.meta_active)}, Google ${num(c.g_active || 0)}` : ''}</span></div>
       <div class="kpi"><b>${num(c.meta)} / ${num(c.google)}</b><span>Meta / Google</span></div>
       <div class="kpi"><b>${num(c.funnels)}</b><span>${plural(c.funnels || 0, 'связка', 'связки', 'связок')}</span></div>
       <div class="kpi"><b>${c.max_days ? num(c.max_days) : '—'}</b><span>дней — самый долгий</span></div>
